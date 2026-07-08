@@ -24,7 +24,7 @@ export class Product {
     @Prop({ required: true, enum: ["DRAFT", "ACTIVE"], default: "ACTIVE" })
     status: ProductStatus;
 
-    @Prop({ required: true })
+    @Prop({ required: false, default: "" })
     imageUrl?: string;
 
     @Prop({ required: true })

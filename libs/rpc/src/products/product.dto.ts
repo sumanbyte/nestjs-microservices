@@ -1,8 +1,11 @@
-import type { ProductStatus } from "./products.schema";
 import { IsString, IsNotEmpty, IsNumber, IsEnum } from "class-validator";
 import { IsOptional } from "class-validator";
 
 
+enum ProductStatus {
+    DRAFT = "DRAFT",
+    ACTIVE = "ACTIVE",
+}
 
 export class CreateProductDto {
     @IsString()
@@ -21,7 +24,7 @@ export class CreateProductDto {
     @IsNotEmpty()
     price: number;
 
-    @IsEnum(["DRAFT", "ACTIVE"])
+    @IsEnum(ProductStatus)
     @IsNotEmpty()
     status: ProductStatus;
 
@@ -42,26 +45,24 @@ export class GetProductByIdDto {
 }
 
 export class UpdateProductDto {
-    @IsEnum(["DRAFT", "ACTIVE"])
-    @IsNotEmpty()
     @IsString()
     @IsNotEmpty()
     id: string;
 
     @IsString()
-    @IsNotEmpty()
+    @IsOptional()
     name: string;
 
     @IsString()
-    @IsNotEmpty()
+    @IsOptional()
     description: string;
 
     @IsNumber()
-    @IsNotEmpty()
+    @IsOptional()
     price: number;
 
-    @IsEnum(["DRAFT", "ACTIVE"])
-    @IsNotEmpty()
+    @IsEnum(ProductStatus)
+    @IsOptional()
     status: ProductStatus;
 
     @IsString()

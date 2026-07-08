@@ -3,7 +3,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Product, ProductDocument, ProductSchema, ProductType } from 'app/rpc';
+import { Product, ProductDocument } from 'app/rpc';
 import { isValidObjectId, Model } from 'mongoose';
 import { CreateProductDto, UpdateProductDto } from 'app/rpc';
 import { rpcBadRequest, rpcNotFound } from 'app/rpc';
@@ -53,6 +53,7 @@ export class ProductsService {
         if (!isValidObjectId(id)) {
             rpcBadRequest("Invalid product id");
         }
+
 
         const product = await this.productModel.findById(id).exec();
 
