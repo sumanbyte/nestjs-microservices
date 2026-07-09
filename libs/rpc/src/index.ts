@@ -6,3 +6,5 @@ export * from "./http/rpc-error-mapper";
 export * from "./rpc-exception.filter";
 export * from "./products/product.dto";
 export * from "./products/products.schema";
+export * from "./media/media.schema";
+export * from "./media/media.dto";

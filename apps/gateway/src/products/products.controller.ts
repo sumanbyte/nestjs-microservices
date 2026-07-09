@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Inject, Param, Post, Put } from "@nestjs/common";
+import { Body, Controller, Delete, Get, Inject, Param, Post, Put, UploadedFile, UseInterceptors } from "@nestjs/common";
 import { ClientProxy } from "@nestjs/microservices";
 import { CurrentUser } from "../auth/current-user.decorator";
 import type { UserContext } from "../auth/auth.types";
@@ -6,36 +6,103 @@ import { CreateProductDto, mapRpcErrorToHttp, UpdateProductDto } from "app/rpc";
 import { first, firstValueFrom } from "rxjs";
 import { AdminOnly } from "../auth/admin.decorator";
 import { Public } from "../auth/public.decorator";
+import { FileInterceptor } from "@nestjs/platform-express";
 
 @Controller()
 export class ProductsHttpController {
     constructor(
         // gateway talks to catalog via RMQ client
         @Inject("CATALOG_CLIENT")
-        private readonly catalogClient: ClientProxy
+        private readonly catalogClient: ClientProxy,
+        @Inject("MEDIA_CLIENT")
+        private readonly mediaClient: ClientProxy
     ) { }
 
     @Post("products")
     @AdminOnly()
+    @UseInterceptors(FileInterceptor('image', {
+        limits: {
+            fileSize: 1024 * 1024 * 5 // 5MB
+        }
+    }))
     async createProduct(
         @CurrentUser() user: UserContext,
-        @Body() createProductDto: CreateProductDto
+        @Body() createProductDto: CreateProductDto,
+        @UploadedFile() file: Express.Multer.File | null
     ) {
-
-        console.log("createProductDto", createProductDto);
+        let imageUrl = null;
+        let mediaId = null;
+        let productId = null;
 
         try {
+            // Upload Product Image to media
+            if (file) {
+                const base64 = file.buffer.toString("base64");
+                console.log("Uploading image to media", file.originalname);
+                const uploadResult = await firstValueFrom(
+                    this.mediaClient.send("media.uploadProductImage", {
+                        fileName: file.originalname,
+                        mimeType: file.mimetype,
+                        base64,
+                        uploadedByClerkUserId: user.clerkUserId
+                    })
+                );
+                imageUrl = uploadResult.url;
+                mediaId = uploadResult._id;
+
+            }
+
+            // Create Product in catalog
             const product = await firstValueFrom(
                 this.catalogClient.send("catalog.create-product", {
                     ...createProductDto,
                     // This is the user who is creating the product
-                    createdByClerkUserId: user.clerkUserId
+                    price: createProductDto.price,
+                    createdByClerkUserId: user.clerkUserId,
+                    imageUrl
                 })
             );
+
+            productId = product._id;
+
+            // Attach Media to product
+            if (mediaId) {
+                console.log("Attaching media to product", mediaId, product._id);
+                await firstValueFrom(
+                    this.mediaClient.send("media.attachProductImage", {
+                        mediaId,
+                        productId
+                    })
+                );
+            }
+
             return product;
+
         } catch (error) {
+            console.log("Product ID", productId);
+            console.log("Media ID", mediaId);
+            console.log("Image URL", imageUrl);
+
+            if (mediaId) {
+                await firstValueFrom(
+                    this.mediaClient.send("media.deleteProductImage", mediaId)
+                );
+            }
+
+            if (productId) {
+                await firstValueFrom(
+                    this.catalogClient.send("catalog.delete-product", productId)
+                );
+            }
+
+
+
             mapRpcErrorToHttp(error)
         }
+
+
+
+
 
 
 

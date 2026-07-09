@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { MediaModule } from './media.module';
 import { Logger } from '@nestjs/common';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
+import { applyToMicroserviceLayer } from 'app/rpc';
 
 async function bootstrap() {
   process.title = "Media";
@@ -21,6 +22,8 @@ async function bootstrap() {
       }
     }
   });
+
+  applyToMicroserviceLayer(app)
 
   app.enableShutdownHooks();
 

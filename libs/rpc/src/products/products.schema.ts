@@ -1,5 +1,5 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
-import { HydratedDocument, InferSchemaType } from "mongoose";
+import { HydratedDocument } from "mongoose";
 
 
 export type ProductDocument = HydratedDocument<Product>;
@@ -34,4 +34,3 @@ export class Product {
 
 export const ProductSchema = SchemaFactory.createForClass(Product);
 
-export type ProductType = InferSchemaType<typeof ProductSchema>;
