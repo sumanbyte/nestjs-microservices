@@ -2,6 +2,7 @@ import { NestFactory } from '@nestjs/core';
 import { SearchModule } from './search.module';
 import { MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { Logger } from '@nestjs/common';
+import { applyToMicroserviceLayer } from 'app/rpc';
 
 async function bootstrap() {
   process.title = "Search"
@@ -23,6 +24,7 @@ async function bootstrap() {
     }
   )
 
+  applyToMicroserviceLayer(app);
   app.enableShutdownHooks();
 
   await app.listen();

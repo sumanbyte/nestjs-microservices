@@ -57,7 +57,7 @@ export class ProductsHttpController {
                 this.catalogClient.send("catalog.create-product", {
                     ...createProductDto,
                     // This is the user who is creating the product
-                    price: createProductDto.price,
+                    price: +createProductDto.price,
                     createdByClerkUserId: user.clerkUserId,
                     imageUrl
                 })

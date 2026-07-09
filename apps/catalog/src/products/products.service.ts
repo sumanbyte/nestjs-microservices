@@ -3,7 +3,7 @@
 
 import { Injectable } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Product, ProductDocument } from 'app/rpc';
+import { Product, ProductDocument, ProductEventsPublisher } from 'app/rpc';
 import { isValidObjectId, Model } from 'mongoose';
 import { CreateProductDto, UpdateProductDto } from 'app/rpc';
 import { rpcBadRequest, rpcNotFound } from 'app/rpc';
@@ -13,7 +13,8 @@ export class ProductsService {
 
     constructor(
         @InjectModel(Product.name)
-        private productModel: Model<ProductDocument>
+        private productModel: Model<ProductDocument>,
+        private productEventsPublisher: ProductEventsPublisher
     ) { }
 
 
@@ -40,6 +41,19 @@ export class ProductsService {
             status,
             createdByClerkUserId
         });
+
+
+        console.log("Trying to emit product created event...")
+        // emit the event to the search service
+        await this.productEventsPublisher.publishProductCreatedEvent({
+            productId: newlyCreatedProduct._id.toString(),
+            name: newlyCreatedProduct.name,
+            description: newlyCreatedProduct.description,
+            status: newlyCreatedProduct.status,
+            price: newlyCreatedProduct.price,
+            imageUrl: newlyCreatedProduct.imageUrl ?? "",
+            createdByClerkUserId: newlyCreatedProduct.createdByClerkUserId
+        })
 
         return newlyCreatedProduct;
     }
